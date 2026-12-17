@@ -1,4 +1,5 @@
-.PHONY: help setup-venv setup-tests setup-docs build run package docs run-test test integration-test modinput-tests
+.PHONY: help setup-venv setup-tests setup-docs docs-build docs-clean build build-clean \
+	run package docs run-test test integration-test modinput-tests
 
 APP_VERSION := $$(cat globalConfig.json | jq -r '.meta.version')
 APP_NAME := $$(cat globalConfig.json | jq -r '.meta.name')
@@ -36,21 +37,12 @@ export PRINT_HELP_PYSCRIPT
 help:
 	@cat $(MAKEFILE_LIST) | python3 -c "$$PRINT_HELP_PYSCRIPT"
 
-# ── Environment Setup ──────────────────────────
+
+# ── Build ──────────────────────────
 
 setup-venv: ## Create Python virtual environment
 	$(VENV_COMMAND) $(VENV)
 	$(VENV_PYTHON) -m pip install --upgrade splunk-add-on-ucc-framework
-
-setup-tests: ## Setup tests virtual environment
-	$(VENV_COMMAND) $(VENV)
-	$(VENV_PYTHON) -m pip install -r tests/test-requirements.txt
-
-setup-docs: ## Setup docs virtual environment
-	$(VENV_COMMAND) $(VENV)
-	$(VENV_PYTHON) -m pip install mkdocs==1.6.0 mkdocs-material==9.5.32 mkdocs-print-site-plugin==2.6.0
-
-# ── Build ──────────────────────────
 
 build: setup-venv ## Build with UCC
 	$(UCC_GEN) build --ta-version=$(APP_VERSION)
@@ -59,8 +51,30 @@ package: build ## Build and package with UCC
 	mkdir -p dist
 	$(UCC_GEN) package --path $(OUTPUT_BUILD_PATH) -o dist
 
-docs: setup-docs ## Build docs with mkdocs
+
+# ── Clean ──────────────────────────
+
+build-clean: ## Remove build artifacts
+	rm -rf $(OUTPUT_BUILD_PATH)
+
+
+# ── Documentation ──────────────────────────
+
+DOCS_LOCAL_DIR ?= site
+
+setup-docs: ## Setup docs virtual environment
+	$(VENV_COMMAND) $(VENV)
+	$(VENV_PYTHON) -m pip install mkdocs==1.6.0 mkdocs-material==9.5.32 mkdocs-print-site-plugin==2.6.0
+
+docs-build: setup-docs ## Build docs with mkdocs
+	mkdocs build
+
+docs-clean: ## Remove generated docs files
+	rm -rf $(DOCS_LOCAL_DIR)
+
+docs: docs-build ## Preview docs locally
 	mkdocs serve
+
 
 # ── Docker Development ─────────────────────────
 
@@ -101,7 +115,12 @@ run-test: build setup-tests ## Run vendor mock and add-on in docker container
 		echo "Skipping: tests/vendor/docker-compose.yml file not found" && exit 1; \
 	fi
 
+
 # ── Tests ─────────────────────────
+
+setup-tests: ## Setup tests virtual environment
+	$(VENV_COMMAND) $(VENV)
+	$(VENV_PYTHON) -m pip install -r tests/test-requirements.txt
 
 test: ## Run default test suite (integration tests)
 
