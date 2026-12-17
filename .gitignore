@@ -1,6 +1,7 @@
 __pycache__/
 output/
 local/
+site/
 local.meta
 .venv
 .vscode
