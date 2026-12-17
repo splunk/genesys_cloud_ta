@@ -1,0 +1,13 @@
+#####################################################
+#
+# List of approvers for splunk genesys_cloud_ta repository
+#
+#####################################################
+#
+# Learn about CODEOWNERS file format:
+#  https://help.github.com/en/articles/about-code-owners
+#
+
+* @edro15 @ahoang-splunk
+
+/.github/workflows/*.yml @edro15
